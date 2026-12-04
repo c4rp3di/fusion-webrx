@@ -1,0 +1,1372 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0b0f14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>WebRX Mobile</title>
+<style>
+:root{
+  --bg:#0b0f14;--panel:#141b24;--panel2:#1b2430;--line:#263243;
+  --text:#e8eef6;--muted:#8a99ad;--accent:#3ddc97;--accent2:#2fb67b;--warn:#ffb454;--bad:#ff6b6b;
+  --sat:env(safe-area-inset-top);--sab:env(safe-area-inset-bottom);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);
+  font:15px/1.35 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overscroll-behavior:none;
+  -webkit-user-select:none;user-select:none}
+body{display:flex;flex-direction:column;height:100dvh;padding-top:var(--sat)}
+button{font:inherit;color:inherit;background:var(--panel2);border:1px solid var(--line);border-radius:12px;
+  padding:10px 14px;cursor:pointer}
+button:active{filter:brightness(1.25)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#04281a;font-weight:700}
+button.danger{color:var(--bad)}
+input,select{font:inherit;color:var(--text);background:var(--panel);border:1px solid var(--line);
+  border-radius:10px;padding:10px 12px;width:100%;-webkit-user-select:text;user-select:text}
+select{appearance:none;-webkit-appearance:none;padding-right:28px;
+  background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);
+  background-position:calc(100% - 16px) 55%,calc(100% - 11px) 55%;background-size:5px 5px;background-repeat:no-repeat}
+header{display:flex;align-items:center;gap:10px;padding:8px 12px}
+.dot{width:10px;height:10px;border-radius:50%;background:#556;flex:none}
+.dot.on{background:var(--accent);box-shadow:0 0 8px var(--accent)}
+.dot.wait{background:var(--warn)}
+#srvName{flex:1;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#srvSub{color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+main{flex:1;min-height:0;display:flex;flex-direction:column;position:relative}
+.view{display:none;flex:1;min-height:0;flex-direction:column}
+.view.active{display:flex}
+.scroll{overflow-y:auto;padding:4px 12px 16px;-webkit-overflow-scrolling:touch;flex:1}
+/* radio */
+.freqrow{display:flex;align-items:center;gap:8px;padding:2px 12px}
+.freqrow button{width:52px;height:52px;font-size:22px;padding:0;flex:none}
+#freq{flex:1;min-width:0;text-align:center;font:700 clamp(22px,7.2vw,40px)/1 ui-monospace,SFMono-Regular,Menlo,monospace;
+  letter-spacing:-1px;color:var(--accent);padding:8px 0;cursor:pointer;white-space:nowrap}
+#freq small{font-size:.4em;color:var(--muted);margin-left:4px;letter-spacing:0}
+.bandrow{display:flex;gap:8px;padding:4px 12px 6px;align-items:stretch}
+.bandrow>button{flex:none;width:46px;padding:0;font-size:16px}
+#bCur{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:6px 10px}
+#bName{font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#bRange{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+#viz{position:relative;flex:1;min-height:150px;margin:2px 0;touch-action:none;background:#000}
+#viz canvas{position:absolute;left:0;width:100%;display:block}
+#cSpec{top:0}#cOv{top:0;pointer-events:none}
+.hint{position:absolute;right:8px;bottom:6px;font-size:11px;color:#ffffff88;pointer-events:none;text-shadow:0 1px 2px #000}
+.meter{margin:6px 12px 0;height:14px;background:var(--panel);border-radius:7px;overflow:hidden;position:relative}
+.meter i{position:absolute;inset:0 auto 0 0;width:0;background:linear-gradient(90deg,var(--accent2),var(--warn),var(--bad))}
+.meter span{position:absolute;right:8px;top:-1px;font-size:11px;color:#fff;text-shadow:0 1px 2px #000}
+.ctl{display:flex;gap:8px;padding:8px 12px 0;align-items:flex-end}
+.ctl label{flex:1;display:flex;flex-direction:column;gap:2px;font-size:11px;color:var(--muted);min-width:0}
+.ctl button{flex:none;width:48px;padding:10px 0;font-size:18px}
+.ctl button.on{background:var(--accent);border-color:var(--accent)}
+.vol{display:flex;align-items:center;gap:10px;padding:4px 12px}
+.vol span{font-size:18px;width:24px;text-align:center}
+.vol output{color:var(--muted);font-size:12px;min-width:30px;text-align:right}
+input[type=range]{padding:0;border:0;background:none;accent-color:var(--accent);height:28px;flex:1}
+details.dt{margin:0 12px 8px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+details.dt summary{padding:9px 12px;color:var(--muted);cursor:pointer;list-style:none;font-size:13px}
+details.dt summary::-webkit-details-marker{display:none}
+details.dt[open] summary{border-bottom:1px solid var(--line)}
+.more{display:grid;grid-template-columns:auto 1fr auto;gap:6px 10px;align-items:center;padding:10px 12px}
+.more label{color:var(--muted);font-size:13px}
+.more output{color:var(--muted);font-size:12px;min-width:44px;text-align:right}
+.more .full{grid-column:1/-1;display:flex;gap:8px;align-items:center}
+.more .full label{color:var(--text);flex:1}
+.more input[type=checkbox]{width:22px;height:22px;accent-color:var(--accent);flex:none}
+.more .profBox{grid-column:1/-1;display:flex;flex-direction:column;gap:6px}
+.more .sect{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin-top:4px}
+.tg{display:flex;gap:6px;flex-wrap:wrap}
+.tg button{padding:7px 12px;border-radius:999px;background:var(--panel);border:1px solid var(--line);color:var(--muted);font-weight:600;font-size:13px}
+.tg button.on{background:var(--accent);border-color:var(--accent);color:#04281a}
+.more select{width:100%}
+.kwonly{display:none!important}
+body.kiwi .kwonly{display:revert!important}
+body.kiwi .more .full.kwonly{display:flex!important}
+#scanBar{display:none;align-items:center;gap:8px;margin:0 12px 8px;padding:8px 10px;border-radius:12px;background:#12301f;border:1px solid var(--accent)}
+#scanBar.on{display:flex}
+#scanBar .t{flex:1;min-width:0;font-size:13px}
+#scanBar .t b{display:block}
+#scanBar button{padding:8px 11px;flex:none}
+.dtb{display:flex;flex-direction:column;gap:8px;padding:10px 12px}
+/* chips */
+.chips{display:flex;gap:6px;padding:6px 0;overflow-x:auto;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;padding:7px 13px;border-radius:999px;background:var(--panel);border:1px solid var(--line);color:var(--muted);font-weight:600;font-size:14px}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#04281a}
+/* lists */
+.list{display:flex;flex-direction:column;gap:8px}
+.item{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px}
+.item .t{flex:1;min-width:0}
+.item .t b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .t span{color:var(--muted);font-size:12px}
+.item button{padding:8px 12px}
+h2{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);margin:14px 2px 6px}
+/* bandas */
+.bhead{padding:8px 12px 0}
+.band{background:var(--panel);border:1px solid var(--line);border-radius:14px;margin-bottom:8px;overflow:hidden}
+.band.cur{border-color:var(--accent)}
+.bh{display:flex;align-items:center;gap:10px;padding:10px 12px 10px 0}
+.cd{width:6px;align-self:stretch;border-radius:0 4px 4px 0;flex:none}
+.bh .t{flex:1;min-width:0}
+.bh .t b{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bh .t span{color:var(--muted);font-size:12px}
+.bh button{padding:8px 12px}
+.chs{display:none;flex-wrap:wrap;gap:6px;padding:0 12px 12px 16px}
+.band.open .chs{display:flex}
+.chs button{padding:6px 11px;font-size:13px;border-radius:999px}
+.tag{font-size:11px;border-radius:999px;padding:0 7px;border:1px solid var(--line);margin-left:4px;white-space:nowrap}
+.tag.ok{color:var(--accent);border-color:var(--accent)}
+.tag.oth{color:var(--warn);border-color:var(--warn)}
+nav{display:flex;border-top:1px solid var(--line);background:var(--panel);padding-bottom:var(--sab)}
+nav button{flex:1;background:none;border:0;border-radius:0;padding:9px 0 7px;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px}
+nav button b{font-size:20px;line-height:1}
+nav button.on{color:var(--accent)}
+#toast{position:fixed;left:50%;bottom:calc(76px + var(--sab));transform:translateX(-50%);background:#000d;border:1px solid var(--line);padding:10px 16px;border-radius:12px;max-width:90vw;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:50;text-align:center}
+#toast.show{opacity:1}
+dialog{background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:16px;padding:16px;width:min(92vw,380px)}
+dialog::backdrop{background:#000a}
+dialog h3{margin:0 0 10px}
+dialog p{margin:0 0 12px;font-size:14px;line-height:1.4}
+dialog .btns{display:flex;gap:8px;margin-top:12px}
+dialog .btns>*{flex:1}
+dialog .list button{text-align:left}
+.kiwi .osq{display:none}
+.tagk{font-size:11px;border:1px solid var(--line);border-radius:999px;padding:0 7px;margin-left:6px;color:var(--warn)}
+.empty{color:var(--muted);text-align:center;padding:22px 10px}
+.note{color:var(--muted);font-size:12px;padding:6px 2px}
+.form{display:flex;flex-direction:column;gap:8px}
+</style>
+</head>
+<body>
+<header>
+  <span class="dot" id="dot"></span>
+  <div style="flex:1;min-width:0"><div id="srvName">Sin conexión</div><div id="srvSub">Elige un receptor en Servidores</div></div>
+  <button id="btnMute" title="Silenciar" style="padding:8px 12px">🔊</button>
+</header>
+
+<main>
+  <!-- RADIO -->
+  <section class="view active" id="v-radio">
+    <div class="freqrow">
+      <button id="stepDn" aria-label="Bajar frecuencia">−</button>
+      <div id="freq">---.---.---<small>MHz</small></div>
+      <button id="stepUp" aria-label="Subir frecuencia">+</button>
+    </div>
+    <div class="bandrow">
+      <button id="bPrev" aria-label="Banda anterior">◀</button>
+      <button id="bCur"><b id="bName">—</b><span id="bRange"></span></button>
+      <button id="bNext" aria-label="Banda siguiente">▶</button>
+    </div>
+    <div id="viz">
+      <canvas id="cSpec"></canvas><canvas id="cWf"></canvas><canvas id="cOv"></canvas>
+      <div class="hint">Toca = sintonizar · Arrastra = mover · Pellizca = zoom</div>
+    </div>
+    <div class="meter"><i id="sm"></i><span id="smTxt">— dB</span></div>
+    <div class="ctl">
+      <label>Modo<select id="mode"></select></label>
+      <label>Paso<select id="step"></select></label>
+      <button id="btnScan" aria-label="Escáner">🔍</button>
+      <button id="btnFav" aria-label="Guardar favorito">⭐</button>
+    </div>
+    <div id="scanBar"><div class="t"><b id="scT">Escaneando…</b><span id="scS"></span></div><button id="scSkip">Saltar</button><button id="scStop" class="danger">Parar</button></div>
+    <div class="vol"><span>🔈</span><input type="range" id="vol" min="0" max="100" value="70"><output id="volO">70</output></div>
+    <details id="more" class="dt">
+      <summary>Más ajustes</summary>
+      <div class="more">
+        <label class="osq">Squelch</label><input class="osq" type="range" id="sq" min="-150" max="0" value="-150"><output class="osq" id="sqO">off</output>
+        <label>Filtro</label><input type="range" id="bw" min="25" max="300" value="100"><output id="bwO">100%</output>
+        <div class="full sect">Audio</div>
+        <div class="full tg" id="dspTg"><button data-k="nb">Anti-impulsos</button><button data-k="nr">Reducir ruido</button><button data-k="notch">Notch</button><button data-k="comp">Compresor</button></div>
+        <label>Notch</label><input type="range" id="nf" min="200" max="3000" step="10" value="1000"><output id="nfO">1000 Hz</output>
+        <label class="kwonly">AGC</label><select id="agc" class="kwonly" style="grid-column:2/-1"><option value="auto">Automático</option><option value="fast">Rápido</option><option value="slow">Lento</option><option value="man">Manual</option></select>
+        <label class="kwonly">Ganancia</label><input class="kwonly" type="range" id="mg" min="0" max="120" value="50"><output class="kwonly" id="mgO">50</output>
+        <div class="full"><input type="checkbox" id="auto" checked><label for="auto">Elegir modo y paso automáticamente según la banda</label></div>
+        <div class="profBox"><label>Perfil del receptor (cambia las bandas disponibles)</label><select class="profSel"></select></div>
+      </div>
+    </details>
+  </section>
+
+  <!-- BANDAS -->
+  <section class="view" id="v-bands">
+    <div class="bhead">
+      <input id="bq" type="search" placeholder="Buscar banda o frecuencia (7.1, 2 m, marina…)" autocomplete="off">
+      <div class="chips" id="bcats"></div>
+      <div class="note" id="covNote"></div>
+      <details class="dt profBox" style="margin:0 0 6px"><summary>Perfil del receptor</summary><div class="dtb"><select class="profSel"></select><button id="btnMap">Explorar perfiles del receptor</button></div></details>
+    </div>
+    <div class="scroll"><div id="bandList"></div></div>
+  </section>
+
+  <!-- FAVORITOS -->
+  <section class="view" id="v-favs"><div class="scroll"><div class="list" id="favList"></div></div></section>
+
+  <!-- SERVIDORES -->
+  <section class="view" id="v-srv"><div class="scroll">
+    <h2>Mis receptores</h2>
+    <div class="list" id="srvList"></div>
+    <h2>Añadir receptor</h2>
+    <div class="form">
+      <input id="newName" placeholder="Nombre (p. ej. Mi casa)">
+      <select id="newType"><option value="owrx">OpenWebRX / OpenWebRX+</option><option value="kiwi">KiwiSDR (HF 0–30 MHz) · experimental</option></select>
+      <input id="newUrl" placeholder="Dirección (p. ej. 192.168.1.50:8073)" inputmode="url" autocapitalize="off" autocorrect="off">
+      <input id="newPw" type="password" placeholder="Contraseña del KiwiSDR (si la pide)" autocomplete="off" style="display:none">
+      <button class="primary" id="btnAddSrv">Guardar y conectar</button>
+    </div>
+    <div class="note">Si esta app se abre por HTTPS, solo puede conectar con receptores HTTPS (wss). Para un receptor por HTTP, abre la app también por HTTP (o desde Optimo con el parche de contenido mixto).</div>
+    <h2>Diagnóstico</h2>
+    <div class="note" id="diag">—</div>
+  </div></section>
+</main>
+
+<nav>
+  <button data-v="radio" class="on"><b>📻</b>Radio</button>
+  <button data-v="bands"><b>📡</b>Bandas</button>
+  <button data-v="favs"><b>⭐</b>Favoritos</button>
+  <button data-v="srv"><b>🌐</b>Servidores</button>
+</nav>
+
+<div id="toast"></div>
+
+<dialog id="dlgFreq">
+  <h3>Frecuencia</h3>
+  <input id="freqIn" inputmode="decimal" placeholder="145.5 (MHz) · 7100 (kHz) · 1296 MHz">
+  <div class="note">Con punto decimal = MHz (145.5). Entero de 4 o más cifras = kHz (7100). También vale «7100 kHz» o «1296 MHz».</div>
+  <div class="btns"><button id="freqCancel">Cancelar</button><button class="primary" id="freqOk">Sintonizar</button></div>
+</dialog>
+<dialog id="dlgFav">
+  <h3>Guardar favorito</h3>
+  <input id="favName" placeholder="Nombre">
+  <div class="btns"><button id="favCancel">Cancelar</button><button class="primary" id="favOk">Guardar</button></div>
+</dialog>
+<dialog id="dlgScan">
+  <h3>Escáner</h3>
+  <div class="more" style="padding:0">
+    <label>Qué escanear</label><select id="scSrc" style="grid-column:2/-1"></select>
+    <label>Umbral</label><input type="range" id="scThr" min="4" max="30" value="10"><output id="scThrO">10 dB</output>
+    <label>Espera</label><input type="range" id="scHold" min="1" max="8" value="2"><output id="scHoldO">2 s</output>
+  </div>
+  <div class="note" id="scNote">Vigila el espectro y sintoniza la primera emisión que supere el umbral sobre el ruido. Solo explora lo que cabe en el perfil/ventana actual.</div>
+  <div class="btns"><button id="scCancel">Cancelar</button><button class="primary" id="scGo">Empezar</button></div>
+</dialog>
+<dialog id="dlgAsk">
+  <h3 id="askT"></h3><p id="askM"></p><div class="list" id="askB"></div>
+</dialog>
+
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const $$ = s => document.querySelectorAll(s);
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const LS = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch { return d; } };
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+/* ---------- Modos y pasos ---------- */
+const MODES = [
+  { id: 'am',  label: 'AM',         lo: -4000,  hi: 4000 },
+  { id: 'nfm', label: 'FM (voz)',   lo: -4000,  hi: 4000 },
+  { id: 'wfm', label: 'FM (radio)', lo: -80000, hi: 80000 },
+  { id: 'usb', label: 'USB',        lo: 300,    hi: 2700 },
+  { id: 'lsb', label: 'LSB',        lo: -2700,  hi: -300 },
+  { id: 'cw',  label: 'CW',         lo: 400,    hi: 1000 },
+];
+const STEPS = [100, 500, 1000, 5000, 6250, 9000, 10000, 12500, 25000, 50000, 100000, 200000, 1000000];
+const modeOf = id => MODES.find(m => m.id === id) || MODES[0];
+
+/* ---------- Plan de bandas (Región 1 / España y servicios habituales) ---------- */
+const k = 1e3, M = 1e6;
+const CATS = [
+  ['radio', 'Radio', '#4aa3ff'], ['aire', 'Aviación', '#ffb454'], ['mar', 'Marina', '#2ec4b6'],
+  ['ham', 'Radioaficionado', '#3ddc97'], ['libre', 'Uso libre', '#c792ea'], ['hora', 'Horarias', '#9aa7b5'], ['otros', 'Otros', '#ff8fa3'],
+];
+const catOf = id => CATS.find(c => c[0] === id);
+// Banda con rango: R(cat, nombre, desde, hasta, frecuencia inicial, modo, paso, canales[[nombre, Hz, modo?]])
+const R = (cat, name, lo, hi, f, m, s, ch) => ({ id: cat + ':' + name, cat, name, lo: Math.round(lo), hi: Math.round(hi), f: Math.round(f), m, s, ch: (ch || []).map(c => [c[0], Math.round(c[1]), c[2]]) });
+// Frecuencias sueltas: P(cat, nombre, [[etiqueta, Hz]], modo, paso)
+const P = (cat, name, pts, m, s) => {
+  const p = pts.map(x => [x[0], Math.round(x[1])]);
+  return { id: cat + ':' + name, cat, name, pts: p, lo: Math.min(...p.map(x => x[1])), hi: Math.max(...p.map(x => x[1])), f: p[0][1], m, s, ch: p };
+};
+const SW = [['120 m', 2300, 2495, 2400], ['90 m', 3200, 3400, 3300], ['75 m', 3900, 4000, 3950], ['60 m', 4750, 5060, 4900], ['49 m', 5900, 6200, 6000],
+  ['41 m', 7200, 7450, 7300], ['31 m', 9400, 9900, 9600], ['25 m', 11600, 12100, 11800], ['22 m', 13570, 13870, 13700], ['19 m', 15100, 15800, 15500],
+  ['16 m', 17480, 17900, 17700], ['15 m', 18900, 19020, 18950], ['13 m', 21450, 21850, 21600], ['11 m', 25670, 26100, 25800]];
+const BANDS = [
+  // Radio
+  R('radio', 'Onda larga', 153 * k, 279 * k, 225 * k, 'am', 9 * k),
+  R('radio', 'Onda media', 531 * k, 1602 * k, 999 * k, 'am', 9 * k),
+  ...SW.map(b => R('radio', 'Onda corta ' + b[0], b[1] * k, b[2] * k, b[3] * k, 'am', 5 * k)),
+  R('radio', 'FM OIRT (Europa del Este)', 65.8 * M, 74 * M, 70 * M, 'wfm', 50 * k),
+  R('radio', 'FM comercial', 87.5 * M, 108 * M, 100 * M, 'wfm', 100 * k),
+  // Horarias
+  R('hora', 'MSF / WWVB (60 kHz)', 59.9 * k, 60.1 * k, 60 * k, 'cw', 100),
+  R('hora', 'DCF77 (77,5 kHz)', 77.4 * k, 77.6 * k, 77.5 * k, 'cw', 100),
+  P('hora', 'WWV (hora y frecuencia)', [['2,5 MHz', 2.5 * M], ['5 MHz', 5 * M], ['10 MHz', 10 * M], ['15 MHz', 15 * M], ['20 MHz', 20 * M]], 'am', 1 * k),
+  // Aviación
+  R('aire', 'Radiobalizas NDB', 190 * k, 535 * k, 350 * k, 'am', 1 * k),
+  P('aire', 'Volmet HF (Shannon)', [['3413 kHz', 3413 * k], ['5505 kHz', 5505 * k], ['8957 kHz', 8957 * k], ['13264 kHz', 13264 * k]], 'usb', 1 * k),
+  R('aire', 'Radioayudas VOR/ILS', 108 * M, 117.95 * M, 112 * M, 'am', 50 * k),
+  R('aire', 'Aviación civil VHF', 118 * M, 137 * M, 118 * M, 'am', 25 * k, [['Socorro 121,500', 121.5 * M], ['Aire-aire 123,450', 123.45 * M]]),
+  R('aire', 'Aviación militar UHF', 225 * M, 400 * M, 243 * M, 'am', 25 * k, [['Socorro militar 243,000', 243 * M]]),
+  // Marina
+  P('mar', 'Socorro marítimo MF/HF', [['2182 kHz', 2182 * k], ['4125 kHz', 4125 * k], ['6215 kHz', 6215 * k], ['8291 kHz', 8291 * k], ['12290 kHz', 12290 * k], ['16420 kHz', 16420 * k]], 'usb', 1 * k),
+  R('mar', 'Marina VHF', 156 * M, 162.025 * M, 156.8 * M, 'nfm', 25 * k, [
+    ['Canal 16 · socorro', 156.8 * M], ['Canal 6 · seguridad', 156.3 * M], ['Canal 9', 156.45 * M], ['Canal 10', 156.5 * M], ['Canal 13 · navegación', 156.65 * M],
+    ['Canal 67', 156.375 * M], ['Canal 68', 156.425 * M], ['Canal 69', 156.475 * M], ['Canal 71', 156.575 * M], ['Canal 72', 156.625 * M], ['Canal 73', 156.675 * M],
+    ['Canal 70 · DSC (datos)', 156.525 * M]]),
+  // Radioaficionado
+  R('ham', '2200 m', 135.7 * k, 137.8 * k, 136 * k, 'cw', 100),
+  R('ham', '630 m', 472 * k, 479 * k, 475 * k, 'cw', 100),
+  R('ham', '160 m', 1810 * k, 2000 * k, 1850 * k, 'lsb', 1 * k),
+  R('ham', '80 m', 3500 * k, 3800 * k, 3700 * k, 'lsb', 1 * k),
+  R('ham', '60 m', 5351.5 * k, 5366.5 * k, 5355 * k, 'usb', 1 * k),
+  R('ham', '40 m', 7000 * k, 7200 * k, 7100 * k, 'lsb', 1 * k),
+  R('ham', '30 m', 10100 * k, 10150 * k, 10120 * k, 'cw', 100),
+  R('ham', '20 m', 14000 * k, 14350 * k, 14200 * k, 'usb', 1 * k),
+  R('ham', '17 m', 18068 * k, 18168 * k, 18130 * k, 'usb', 1 * k),
+  R('ham', '15 m', 21000 * k, 21450 * k, 21300 * k, 'usb', 1 * k),
+  R('ham', '12 m', 24890 * k, 24990 * k, 24950 * k, 'usb', 1 * k),
+  R('ham', '10 m', 28 * M, 29.7 * M, 28.5 * M, 'usb', 1 * k, [['Balizas 28,200', 28.2 * M, 'cw'], ['FM 29,600', 29.6 * M, 'nfm']]),
+  R('ham', '6 m', 50 * M, 52 * M, 50.15 * M, 'usb', 1 * k, [['Llamada SSB 50,150', 50.15 * M], ['Balizas 50,050', 50.05 * M, 'cw']]),
+  R('ham', '4 m (según país)', 70 * M, 70.5 * M, 70.45 * M, 'nfm', 12.5 * k, [['Llamada FM 70,450', 70.45 * M]]),
+  R('ham', '2 m', 144 * M, 146 * M, 145.5 * M, 'nfm', 12.5 * k, [['Llamada FM 145,500', 145.5 * M], ['Llamada SSB 144,300', 144.3 * M, 'usb'], ['Repetidor R0 145,600', 145.6 * M], ['ISS 145,800', 145.8 * M]]),
+  R('ham', '70 cm', 430 * M, 440 * M, 433.5 * M, 'nfm', 12.5 * k, [['Llamada FM 433,500', 433.5 * M], ['Llamada SSB 432,200', 432.2 * M, 'usb']]),
+  R('ham', '23 cm', 1240 * M, 1300 * M, 1294.5 * M, 'nfm', 25 * k, [['Llamada FM 1294,500', 1294.5 * M]]),
+  P('ham', 'Satélites e ISS', [['ISS voz 145,800', 145.8 * M], ['ISS repetidor 437,800', 437.8 * M]], 'nfm', 5 * k),
+  // Uso libre
+  R('libre', 'CB 27 MHz', 26.965 * M, 27.405 * M, 27.185 * M, 'am', 10 * k, [['Canal 9 · emergencia', 27.065 * M], ['Canal 19 · carretera', 27.185 * M]]),
+  R('libre', 'LPD433', 433.075 * M, 434.775 * M, 433.925 * M, 'nfm', 25 * k),
+  R('libre', 'PMR446', 446.00625 * M, 446.19375 * M, 446.00625 * M, 'nfm', 12.5 * k, [['Canal 1', 446.00625 * M], ['Canal 8', 446.09375 * M], ['Canal 16', 446.19375 * M]]),
+  R('libre', 'FRS/GMRS (EE. UU.)', 462.5 * M, 467.75 * M, 462.5625 * M, 'nfm', 12.5 * k),
+  // Otros
+  R('otros', 'Satélites meteo 137 MHz', 137 * M, 138 * M, 137.5 * M, 'nfm', 5 * k),
+  R('otros', 'Radio profesional VHF', 146 * M, 174 * M, 150 * M, 'nfm', 12.5 * k),
+  P('otros', 'Meteo NOAA (EE. UU.)', [['162,400', 162.4 * M], ['162,425', 162.425 * M], ['162,450', 162.45 * M], ['162,475', 162.475 * M], ['162,500', 162.5 * M], ['162,525', 162.525 * M], ['162,550', 162.55 * M]], 'nfm', 25 * k),
+  R('otros', 'Radio profesional UHF', 450 * M, 470 * M, 460 * M, 'nfm', 12.5 * k),
+];
+const SORTED = [...BANDS].sort((a, b) => a.f - b.f);
+
+/* ---------- Formato ---------- */
+const num = x => String(+x.toFixed(6)).replace('.', ',');
+const fmtHz = f => f >= 1e6 ? num(f / 1e6) + ' MHz' : f >= 1e3 ? num(f / 1e3) + ' kHz' : Math.round(f) + ' Hz';
+function rangeTxt(lo, hi) {
+  if (lo >= 1e6 && hi >= 1e6) return num(lo / 1e6) + '–' + num(hi / 1e6) + ' MHz';
+  if (lo >= 1e3 && hi < 1e6) return num(lo / 1e3) + '–' + num(hi / 1e3) + ' kHz';
+  return fmtHz(lo) + ' – ' + fmtHz(hi);
+}
+const bandRange = b => b.pts ? b.pts.length + ' frecuencias' : rangeTxt(b.lo, b.hi);
+function fmtFreq(f) {
+  const s = String(Math.round(f)).padStart(7, '0');
+  return `${s.slice(0, -6)}.${s.slice(-6, -3)}.${s.slice(-3)}`;
+}
+const stepLabel = s => (s >= 1e6 ? (s / 1e6) + ' MHz' : s >= 1000 ? num(s / 1000) + ' kHz' : s + ' Hz');
+function parseFreq(s) {
+  s = s.trim().toLowerCase().replace(/\s+/g, '').replace(',', '.').replace(/hz$/, '');
+  const m = s.match(/^(\d*\.?\d+)([kmg]?)$/); if (!m) return NaN;
+  const v = parseFloat(m[1]), u = m[2];
+  if (u === 'k') return v * 1e3; if (u === 'm') return v * 1e6; if (u === 'g') return v * 1e9;
+  if (m[1].includes('.')) return v < 1e4 ? v * 1e6 : v * 1e3;
+  return v < 1000 ? v * 1e6 : v < 1e7 ? v * 1e3 : v;
+}
+
+/* ---------- Estado ---------- */
+const S = {
+  servers: LS('servers', []), current: LS('current', -1), favs: LS('favs', []),
+  ws: null, ws2: null, kind: 'owrx', kts: 0, kinit: false, kz: 0, kAudio: 12000, kmsgs: [], kdbg: { snd: '', wf: '' }, win: { lo: 0, hi: 1 },
+  want: false, handshake: false, started: false, err: '', url: '',
+  cfg: { center_freq: 0, samp_rate: 0, fft_size: 4096, audio_compression: 'adpcm', fft_compression: 'adpcm' },
+  freq: (f => (f >= 1000 ? f : 100e6))(LS('freq', 100e6)), mod: LS('mod', 'wfm'), step: LS('step', 100000),
+  band: '', auto: LS('auto', true), bwk: 1,
+  vol: LS('vol', 70), sq: -150, muted: false,
+  dsp: Object.assign({ nb: 0, nr: 0, notch: 0, nf: 1000, comp: 0, agc: 'auto', mg: 50 }, LS('dsp', {})),
+  scan: null, scanSet: LS('scanSet', { src: 'band', thr: 10, hold: 2 }),
+  view: { lo: 0, hi: 1 }, fft: null, newFrame: false, lv: { lo: -100, hi: -40, init: false },
+  profiles: [], profile: '', cov: {}, pending: null,
+  cat: 'all', q: '', open: {},
+  stats: { fft: 0, aud: 0, bytes: 0, last: '' },
+};
+if (!STEPS.includes(S.step)) S.step = 1000;
+if (!MODES.some(m => m.id === S.mod)) S.mod = 'wfm';
+
+function toast(msg, ms = 2600) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), ms);
+}
+function ask(title, msg, btns) {
+  const d = $('#dlgAsk'); $('#askT').textContent = title; $('#askM').textContent = msg;
+  const box = $('#askB'); box.innerHTML = '';
+  for (const x of btns) {
+    const e = document.createElement('button'); e.textContent = x.t; if (x.p) e.className = 'primary';
+    e.onclick = () => { d.close(); if (x.fn) x.fn(); }; box.appendChild(e);
+  }
+  if (!d.open) d.showModal();
+}
+
+/* ---------- ADPCM (IMA) ---------- */
+const STEP_T = [7,8,9,10,11,12,13,14,16,17,19,21,23,25,28,31,34,37,41,45,50,55,60,66,73,80,88,97,107,118,130,143,157,173,190,209,230,253,279,307,337,371,408,449,494,544,598,658,724,796,876,963,1060,1166,1282,1411,1552,1707,1878,2066,2272,2499,2749,3024,3327,3660,4026,4428,4871,5358,5894,6484,7132,7845,8630,9493,10442,11487,12635,13899,15289,16818,18500,20350,22385,24623,27086,29794,32767];
+const IDX_T = [-1, -1, -1, -1, 2, 4, 6, 8];
+class Adpcm {
+  constructor() { this.idx = 0; this.pred = 0; }
+  nib(n) {
+    const step = STEP_T[this.idx];
+    let d = step >> 3;
+    if (n & 1) d += step >> 2;
+    if (n & 2) d += step >> 1;
+    if (n & 4) d += step;
+    this.pred = clamp(this.pred + ((n & 8) ? -d : d), -32768, 32767);
+    this.idx = clamp(this.idx + IDX_T[n & 7], 0, 88);
+    return this.pred;
+  }
+  decode(u8) {
+    const out = new Int16Array(u8.length * 2); let o = 0;
+    for (let i = 0; i < u8.length; i++) { out[o++] = this.nib(u8[i] & 15); out[o++] = this.nib(u8[i] >> 4); }
+    return out;
+  }
+  decodeSync(u8) {
+    const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+    const out = new Int16Array(u8.length * 2); let o = 0, p = 0;
+    while (p < u8.length) {
+      if (p + 8 <= u8.length && u8[p] === 83 && u8[p + 1] === 89 && u8[p + 2] === 78 && u8[p + 3] === 67) {
+        let si = dv.getInt16(p + 4, true), pr = dv.getInt16(p + 6, true);
+        if (si < 0 || si > 88) { const t = si; si = pr; pr = t; }
+        this.idx = clamp(si, 0, 88); this.pred = pr; p += 8; continue;
+      }
+      const b = u8[p++]; out[o++] = this.nib(b & 15); out[o++] = this.nib(b >> 4);
+    }
+    return out.subarray(0, o);
+  }
+}
+const audCodec = new Adpcm(), hdCodec = new Adpcm();
+
+/* ---------- Audio ---------- */
+let ac = null, gainNode = null, nextT = 0, notchNode = null, compNode = null;
+/* DSP de audio en el cliente (puro, sin Web Audio: se puede probar aparte) */
+//DSP-BEGIN
+const DSP = {
+  // Anti-impulsos: sustituye muestras que superan varias veces el nivel medio por la anterior.
+  nb(x, st) {
+    let a = st.avg || 0.02, p = st.prev || 0;
+    for (let i = 0; i < x.length; i++) {
+      const v = Math.abs(x[i]);
+      if (v > 3.5 * a + 0.004) x[i] = p; else a += 0.003 * (v - a);
+      p = x[i];
+    }
+    st.avg = Math.max(a, 0.002); st.prev = p; return x;
+  },
+  // Reducción de ruido: filtro adaptativo NLMS con retardo (deja pasar lo predecible: voz/tonos, atenúa el ruido blanco).
+  nr(x, st) {
+    const L = 32, D = 8, N = L + D;
+    if (!st.w) { st.w = new Float32Array(L); st.h = new Float32Array(N); st.e = 1e-4 * L; }
+    const w = st.w, h = st.h, mu = 0.015;
+    for (let i = 0; i < x.length; i++) {
+      const s = x[i]; let y = 0, nrm = 1e-5;
+      for (let k = 0; k < L; k++) { const r = h[D - 1 + k]; y += w[k] * r; nrm += r * r; }
+      const e = s - y, g = mu * e / nrm;
+      for (let k = 0; k < L; k++) w[k] += g * h[D - 1 + k];
+      h.copyWithin(1, 0, N - 1); h[0] = s;
+      x[i] = y;
+    }
+    return x;
+  },
+};
+//DSP-END
+const dspState = { nb: {}, nr: {} };
+function initAudio() {
+  if (!ac) {
+    ac = new (window.AudioContext || window.webkitAudioContext)();
+    notchNode = ac.createBiquadFilter(); compNode = ac.createDynamicsCompressor();
+    gainNode = ac.createGain();
+    notchNode.connect(compNode); compNode.connect(gainNode); gainNode.connect(ac.destination);
+    applyVol(); applyDsp();
+  }
+  if (ac.state === 'suspended') ac.resume();
+}
+function applyVol() { if (gainNode) gainNode.gain.value = S.muted ? 0 : (S.vol / 100) * (S.dsp.comp ? 1.4 : 2); }
+function applyDsp() {
+  if (!ac) return;
+  const d = S.dsp;
+  notchNode.type = d.notch ? 'notch' : 'allpass'; notchNode.frequency.value = d.nf; notchNode.Q.value = 25;
+  compNode.threshold.value = d.comp ? -42 : 0; compNode.ratio.value = d.comp ? 8 : 1; compNode.knee.value = 12;
+  compNode.attack.value = 0.005; compNode.release.value = 0.25;
+  applyVol();
+}
+function playPcm(i16, rate) {
+  if (!ac || !i16.length) return;
+  const buf = ac.createBuffer(1, i16.length, rate), ch = buf.getChannelData(0);
+  for (let i = 0; i < i16.length; i++) ch[i] = i16[i] / 32768;
+  if (S.dsp.nb) DSP.nb(ch, dspState.nb);
+  if (S.dsp.nr) DSP.nr(ch, dspState.nr);
+  const src = ac.createBufferSource(); src.buffer = buf; src.connect(notchNode);
+  const now = ac.currentTime;
+  if (nextT < now + 0.02 || nextT > now + 1.0) nextT = now + 0.15;
+  src.start(nextT); nextT += i16.length / rate;
+}
+const AUD_RATE = 12000, HD_RATE = 44100;
+
+/* ---------- Conexión ---------- */
+function wsUrl(raw) {
+  let u = raw.trim(); if (!/^[a-z]+:\/\//i.test(u)) u = (location.protocol === 'https:' ? 'https://' : 'http://') + u;
+  const x = new URL(u);
+  const proto = x.protocol === 'https:' || x.protocol === 'wss:' ? 'wss:' : 'ws:';
+  return `${proto}//${x.host}${x.pathname.replace(/\/+$/, '')}/ws/`;
+}
+function setStatus(kind, title, sub) {
+  $('#dot').className = 'dot ' + (kind || '');
+  if (title != null) $('#srvName').textContent = title;
+  if (sub != null) $('#srvSub').textContent = sub;
+}
+function connect(idx) {
+  const srv = S.servers[idx]; if (!srv) return;
+  disconnect(true);
+  S.current = idx; save('current', idx);
+  S.want = true; S.handshake = false; S.started = false;
+  S.profiles = []; S.profile = ''; S.pending = null; S.cfg.samp_rate = 0; S.cfg.center_freq = 0;
+  S.cov = LS('cov:' + srv.url, {});
+  renderProfiles(); renderBands();
+  S.kind = srv.type === 'kiwi' ? 'kiwi' : 'owrx'; S.scan = null; syncDspUi(); scanUi();
+  document.body.classList.toggle('kiwi', S.kind === 'kiwi');
+  if (S.kind === 'kiwi') { connectKiwi(srv); return; }
+  let url; try { url = wsUrl(srv.url); } catch { toast('Dirección no válida'); return; }
+  if (location.protocol === 'https:' && url.startsWith('ws:')) {
+    S.want = false; S.err = 'https-mixed';
+    setStatus('', srv.name, 'Bloqueado: la app está en HTTPS y el receptor en HTTP');
+    toast('El navegador bloquea receptores HTTP desde una app en HTTPS. Abre la app por http:// (mismo PC/red) o usa un receptor https.', 7000);
+    renderServers(); return;
+  }
+  S.err = ''; setStatus('wait', srv.name, 'Conectando…');
+  let ws, opened = false, hsTimer;
+  try { ws = new WebSocket(url); } catch (e) { S.want = false; S.err = 'ctor'; toast('No se pudo abrir la conexión'); setStatus('', srv.name, 'Error'); renderServers(); return; }
+  ws.binaryType = 'arraybuffer';
+  S.ws = ws; S.url = url;
+  ws.onopen = () => {
+    opened = true; ws.send('SERVER DE CLIENT client=openwebrx.js type=receiver');
+    hsTimer = setTimeout(() => { if (S.ws === ws && !S.handshake) { S.err = 'nohs'; setStatus('wait', srv.name, 'El servidor no responde como OpenWebRX'); } }, 6000);
+  };
+  ws.onmessage = ev => onMessage(ev.data);
+  ws.onerror = () => {};
+  ws.onclose = ev => {
+    clearTimeout(hsTimer);
+    if (S.ws !== ws) return;
+    S.ws = null; S.started = false;
+    S.err = opened ? 'closed ' + ev.code : 'noopen';
+    if (S.want) {
+      setStatus('wait', srv.name, opened ? 'Conexión cerrada (' + ev.code + '), reintentando…' : 'No se puede conectar con ' + url + ' — reintentando…');
+      setTimeout(() => { if (S.want && !S.ws) connect(S.current); }, 3000);
+    } else setStatus('', 'Sin conexión', 'Elige un receptor en Servidores');
+  };
+  renderServers();
+}
+function disconnect(silent) {
+  S.want = false;
+  if (S.ws) { const w = S.ws; S.ws = null; try { w.close(); } catch {} }
+  if (S.ws2) { const w = S.ws2; S.ws2 = null; try { w.close(); } catch {} }
+  clearInterval(S.kka); clearTimeout(S.kwT); S.kinit = false;
+  S.started = false; S.fft = null;
+  if (!silent) { setStatus('', 'Sin conexión', 'Elige un receptor en Servidores'); renderServers(); }
+}
+function send(obj) { if (S.ws && S.ws.readyState === 1) S.ws.send(JSON.stringify(obj)); }
+
+function onMessage(d) {
+  if (typeof d === 'string') {
+    if (d.startsWith('CLIENT DE SERVER')) {
+      S.handshake = true;
+      send({ type: 'connectionproperties', params: { output_rate: AUD_RATE, hd_output_rate: HD_RATE } });
+      return;
+    }
+    let m; try { m = JSON.parse(d); } catch { return; }
+    S.stats.last = m.type;
+    switch (m.type) {
+      case 'config': onConfig(m.value || {}); break;
+      case 'profiles': S.profiles = Array.isArray(m.value) ? m.value : []; syncProfile(); renderProfiles(); renderBands(); break;
+      case 'smeter': onSmeter(m.value); break;
+      case 'receiver_details': if (m.value && m.value.receiver_name) $('#srvName').textContent = m.value.receiver_name; break;
+      case 'backoff': toast(m.reason || 'El servidor está ocupado'); break;
+    }
+    return;
+  }
+  const u8 = new Uint8Array(d); S.stats.bytes += u8.length;
+  const t = u8[0], body = u8.subarray(1);
+  if (t === 1) onFft(body);
+  else if (t === 2) onAudio(body, false);
+  else if (t === 4) onAudio(body, true);
+}
+
+/* ---------- Configuración y perfiles ---------- */
+const cfgWaiters = [];
+const waitConfig = ms => new Promise(res => { cfgWaiters.push(res); setTimeout(() => res(false), ms); });
+function onConfig(v) {
+  Object.assign(S.cfg, v);
+  clearTimeout(onConfig.t); onConfig.t = setTimeout(afterConfig, 150); // agrupa mensajes parciales
+}
+function syncProfile() {
+  const c = S.cfg;
+  if (!S.profile && c.sdr_id != null && c.profile_id != null) {
+    const cand = c.sdr_id + '|' + c.profile_id;
+    if (S.profiles.some(p => p.id === cand)) S.profile = cand;
+  }
+}
+const profName = id => (S.profiles.find(p => p.id === id) || {}).name || id;
+function coverage() { const c = S.cfg; return c.samp_rate ? [c.center_freq - c.samp_rate / 2, c.center_freq + c.samp_rate / 2] : null; }
+function afterConfig() {
+  const c = S.cfg;
+  if (!c.samp_rate || !c.center_freq) return;
+  const first = !S.started, [lo, hi] = coverage();
+  syncProfile();
+  const key = S.profile || '_';
+  S.cov[key] = [lo, hi];
+  if (S.servers[S.current]) save('cov:' + S.servers[S.current].url, S.cov);
+  if (first || S.freq < lo || S.freq > hi) {
+    if (!first && !S.pending) toast('Perfil nuevo: frecuencia ajustada');
+    S.freq = c.start_freq || (c.center_freq + (c.start_offset_freq || 0));
+    if (c.start_mod && MODES.some(m => m.id === c.start_mod)) S.mod = c.start_mod;
+    const b = bandAt(S.freq); if (b && S.auto) S.step = b.s;
+  }
+  S.band = (bandAt(S.freq) || {}).id || '';
+  S.win = { lo, hi }; S.view = { lo, hi }; S.lv.init = false; clearWf();
+  if (first) { S.started = true; send({ type: 'dspcontrol', action: 'start' }); setStatus('on', null, 'Conectado'); }
+  sendDsp(); refreshAll();
+  const pd = S.pending; S.pending = null;
+  if (pd && Date.now() - pd.t < 20000) {
+    if (pd.f >= lo && pd.f <= hi) { S.band = ''; tune(pd.f, pd.mod, true, pd.step); showView('radio'); }
+    else toast('Ese perfil no cubre ' + fmtHz(pd.f));
+  }
+  cfgWaiters.splice(0).forEach(r => r(true));
+}
+function switchProfile(id, pending) {
+  S.profile = id; S.pending = pending ? Object.assign({ t: Date.now() }, pending) : null;
+  send({ type: 'selectprofile', params: { profile: id } });
+  toast('Cambiando a «' + profName(id) + '»…'); renderProfiles();
+}
+let mapping = false;
+async function mapProfiles(target) {
+  if (mapping || S.profiles.length < 1) return;
+  mapping = true; const orig = S.profile; let n = 0;
+  const hit = r => target && r && r[0] <= target.f && target.f <= r[1];
+  try {
+    for (const p of S.profiles) {
+      let r = S.cov[p.id];
+      if (!r) {
+        toast(`Explorando perfiles… (${++n})`, 6000);
+        const w = waitConfig(8000); switchProfile(p.id); await w; r = S.cov[p.id];
+      }
+      if (hit(r)) {
+        if (S.profile !== p.id) switchProfile(p.id, target);
+        else { S.band = ''; tune(target.f, target.mod, true, target.step); }
+        showView('radio'); return;
+      }
+    }
+    if (orig && S.profile !== orig) switchProfile(orig);
+    toast(target ? 'Ningún perfil del receptor cubre ' + fmtHz(target.f) : 'Perfiles explorados', 4000);
+  } finally { mapping = false; renderBands(); }
+}
+function offerProfile(f, mod, step) {
+  const cv = coverage(), here = cv ? rangeTxt(cv[0], cv[1]) : '';
+  const known = Object.keys(S.cov).filter(id => id !== S.profile && id !== '_' && S.cov[id][0] <= f && f <= S.cov[id][1]);
+  const warn = ' Cambiar de perfil afecta a todos los oyentes del receptor.';
+  if (known.length) {
+    ask('Está en otro perfil', `${fmtHz(f)} no entra en el perfil actual (${here}).` + warn,
+      known.slice(0, 4).map(id => ({ t: 'Cambiar a «' + profName(id) + '»', p: 1, fn: () => switchProfile(id, { f, mod, step }) })).concat([{ t: 'Cancelar' }]));
+    return;
+  }
+  if (!S.profiles.length) { toast(`${fmtHz(f)} queda fuera de lo que cubre el receptor (${here})`, 4000); return; }
+  if (S.profiles.every(p => S.cov[p.id])) { toast(`Ningún perfil de este receptor cubre ${fmtHz(f)}`, 4000); return; }
+  ask('¿Qué perfil la cubre?', `${fmtHz(f)} no entra en el perfil actual (${here}). Puedo probar los perfiles uno a uno y recordar lo que cubre cada uno.` + warn,
+    [{ t: 'Probar perfiles e ir a ' + fmtHz(f), p: 1, fn: () => mapProfiles({ f, mod, step }) },
+     { t: 'Elegir perfil a mano', fn: () => ask('Perfil', 'Elige uno para probar.', S.profiles.map(p => ({ t: p.name || p.id, fn: () => switchProfile(p.id, { f, mod, step }) })).concat([{ t: 'Cancelar' }])) },
+     { t: 'Cancelar' }]);
+}
+function renderProfiles() {
+  const many = S.profiles.length > 1;
+  $$('.profBox').forEach(b => b.style.display = many ? '' : 'none');
+  $$('.profSel').forEach(sel => {
+    sel.innerHTML = S.profiles.map(p => `<option value="${esc(p.id)}">${esc(p.name || p.id)}</option>`).join('');
+    if (S.profile) sel.value = S.profile;
+  });
+}
+$$('.profSel').forEach(sel => sel.onchange = e => { switchProfile(e.target.value); });
+$('#btnMap').onclick = () => ask('Explorar perfiles', 'Cambiaré de perfil unos segundos para saber qué cubre cada uno y luego volveré al actual. Afecta a todos los oyentes del receptor.',
+  [{ t: 'Explorar ahora', p: 1, fn: () => mapProfiles(null) }, { t: 'Cancelar' }]);
+
+function sendDsp() {
+  if (!S.cfg.center_freq) return;
+  if (S.kind === 'kiwi') { kiwiSendTune(); return; }
+  const [lo, hi] = cuts();
+  send({ type: 'dspcontrol', params: {
+    low_cut: lo, high_cut: hi, offset_freq: Math.round(S.freq - S.cfg.center_freq),
+    mod: S.mod, dmr_filter: 3, audio_service_id: 0, squelch_level: S.sq, secondary_mod: false, secondary_offset_freq: 1000,
+  } });
+}
+function cuts() { const m = modeOf(S.mod), c = (m.lo + m.hi) / 2, h = (m.hi - m.lo) / 2 * S.bwk; return [Math.round(c - h), Math.round(c + h)]; }
+function onSmeter(v) { setMeterDb(10 * Math.log10(Math.max(v, 1e-12))); }
+function setMeterDb(db) {
+  $('#sm').style.width = clamp((db + 120) / 120 * 100, 0, 100) + '%';
+  $('#smTxt').textContent = db.toFixed(0) + ' dB';
+}
+function onAudio(body, hd) {
+  S.stats.aud++;
+  let pcm;
+  if (S.cfg.audio_compression === 'adpcm') pcm = (hd ? hdCodec : audCodec).decodeSync(body);
+  else pcm = new Int16Array(body.slice().buffer);
+  playPcm(pcm, hd ? HD_RATE : AUD_RATE);
+}
+function onFft(body) {
+  S.stats.fft++;
+  let f;
+  if (S.cfg.fft_compression === 'adpcm') {
+    const s = new Adpcm().decode(body), PAD = 10, n = s.length - PAD;
+    if (n <= 0) return;
+    f = new Float32Array(n); for (let i = 0; i < n; i++) f[i] = s[i + PAD] / 100;
+  } else f = new Float32Array(body.slice().buffer);
+  S.fft = f; S.newFrame = true; if (S.scan) scanTick();
+}
+
+/* ---------- KiwiSDR (experimental) ---------- */
+// Protocolo de la interfaz web de KiwiSDR: dos WebSockets /<ts>/SND (audio) y /<ts>/W/F (cascada),
+// con mensajes "SET ..." de texto y tramas binarias con etiqueta de 3 letras (MSG, SND, W/F).
+const KIWI_BW = 30e6, KIWI_WF_BINS = 1024;
+const hex = u8 => Array.from(u8, b => b.toString(16).padStart(2, '0')).join(' ');
+function kiwiUrl(raw, type) {
+  let u = raw.trim(); if (!/^[a-z]+:\/\//i.test(u)) u = (location.protocol === 'https:' ? 'https://' : 'http://') + u;
+  const x = new URL(u), proto = x.protocol === 'https:' || x.protocol === 'wss:' ? 'wss:' : 'ws:';
+  return `${proto}//${x.host}${x.pathname.replace(/\/+$/, '')}/${S.kts}/${type}`;
+}
+function connectKiwi(srv) {
+  S.kts = Date.now(); S.kinit = false; S.kmsgs = []; S.kdbg = { snd: '', wf: '' };
+  let u1, u2; try { u1 = kiwiUrl(srv.url, 'SND'); u2 = kiwiUrl(srv.url, 'W/F'); } catch { toast('Dirección no válida'); return; }
+  if (location.protocol === 'https:' && u1.startsWith('ws:')) {
+    S.want = false; S.err = 'https-mixed';
+    setStatus('', srv.name, 'Bloqueado: la app está en HTTPS y el receptor en HTTP');
+    toast('El navegador bloquea receptores HTTP desde una app en HTTPS. Abre la app por http:// o usa un receptor https.', 7000);
+    renderServers(); return;
+  }
+  const pw = srv.pw || '';
+  S.err = ''; S.url = u1; setStatus('wait', srv.name, 'Conectando (KiwiSDR)…');
+  let ws, opened = false;
+  try { ws = new WebSocket(u1); } catch { S.want = false; S.err = 'ctor'; toast('No se pudo abrir la conexión'); renderServers(); return; }
+  ws.binaryType = 'arraybuffer'; S.ws = ws;
+  ws.onopen = () => {
+    opened = true; ws.send('SET auth t=kiwi p=' + pw);
+    clearInterval(S.kka); S.kka = setInterval(() => { for (const w of [S.ws, S.ws2]) if (w && w.readyState === 1) w.send('SET keepalive'); }, 5000);
+    setTimeout(() => { if (S.ws === ws && !S.kinit) kiwiInit(12000); }, 2500); // por si el servidor no anuncia audio_rate
+    // Cascada: segundo socket con el mismo identificador
+    try {
+      const w2 = new WebSocket(u2); w2.binaryType = 'arraybuffer'; S.ws2 = w2;
+      w2.onopen = () => {
+        w2.send('SET auth t=kiwi p=' + pw); w2.send('SET ident_user=WebRX-Mobile');
+        w2.send(`SET zoom=${S.kz} cf=${Math.round((S.win.lo + S.win.hi) / 2e3)}`);
+        w2.send('SET maxdb=0 mindb=-100'); w2.send('SET wf_speed=3'); w2.send('SET wf_comp=0');
+      };
+      w2.onmessage = ev => onKiwiMsg(ev.data, 'W/F');
+      w2.onerror = () => {};
+    } catch {}
+  };
+  ws.onmessage = ev => onKiwiMsg(ev.data, 'SND');
+  ws.onerror = () => {};
+  ws.onclose = ev => {
+    if (S.ws !== ws) return;
+    clearInterval(S.kka); if (S.ws2) { try { S.ws2.close(); } catch {} S.ws2 = null; }
+    S.ws = null; S.started = false; S.kinit = false;
+    const busy = S.err === 'too_busy' || S.err === 'badp' || S.err === 'down';
+    if (!busy) S.err = opened ? 'closed ' + ev.code : 'noopen';
+    if (S.want && S.err !== 'badp') {
+      setStatus('wait', srv.name, busy ? 'Receptor no disponible, reintentando…' : (opened ? 'Conexión cerrada (' + ev.code + '), reintentando…' : 'No se puede conectar con ' + u1 + ' — reintentando…'));
+      setTimeout(() => { if (S.want && !S.ws) connect(S.current); }, busy ? 10000 : 3000);
+    } else setStatus('', srv.name, S.err === 'badp' ? 'Contraseña incorrecta' : 'Sin conexión');
+    renderServers();
+  };
+  renderServers();
+}
+function kiwiInit(rate) {
+  if (S.kinit || !S.ws || S.ws.readyState !== 1) return;
+  S.kinit = true; S.kAudio = rate > 1000 ? Math.round(rate) : 12000;
+  const c = S.cfg; c.center_freq = KIWI_BW / 2; c.samp_rate = KIWI_BW; c.audio_compression = 'none';
+  S.ws.send(`SET AR OK in=${S.kAudio} out=44100`);
+  if (!(S.freq >= 10e3 && S.freq <= KIWI_BW)) { S.freq = 7.1e6; S.mod = 'lsb'; S.step = 1000; }
+  if (S.mod === 'wfm') S.mod = 'am';
+  const b = bandAt(S.freq); S.band = b ? b.id : '';
+  kiwiSendAgc();
+  S.ws.send('SET compression=0');
+  S.ws.send('SET ident_user=WebRX-Mobile');
+  S.started = true; S.profiles = []; setStatus('on', null, 'Conectado (KiwiSDR · 0–30 MHz)');
+  kiwiSendTune(); kiwiFit(); refreshAll();
+}
+function kiwiSendAgc() {
+  const ws = S.ws; if (!ws || ws.readyState !== 1 || !S.kinit) return;
+  const a = S.dsp.agc, dec = { auto: 1000, fast: 200, slow: 3000 }[a] || 1000;
+  ws.send(`SET agc=${a === 'man' ? 0 : 1} hang=0 thresh=-100 slope=6 decay=${dec} manGain=${S.dsp.mg}`);
+}
+function kiwiSendTune() {
+  const ws = S.ws; if (!ws || ws.readyState !== 1 || !S.kinit) return;
+  const km = { am: 'am', nfm: 'nbfm', wfm: 'nbfm', usb: 'usb', lsb: 'lsb', cw: 'cw' }[S.mod] || 'am';
+  let [lo, hi] = cuts();
+  if (S.mod === 'nfm' || S.mod === 'wfm') { lo = Math.round(-6000 * S.bwk); hi = Math.round(6000 * S.bwk); }
+  ws.send(`SET mod=${km} low_cut=${lo} high_cut=${hi} freq=${(S.freq / 1e3).toFixed(3)}`);
+}
+// Ventana de la cascada: nivel de zoom 0..14 (30 MHz / 2^z) y centro; el servidor devuelve ese tramo en 1024 puntos.
+function kiwiWindow(center, z) {
+  z = clamp(Math.round(z), 0, 14);
+  const span = KIWI_BW / Math.pow(2, z), lo = clamp(center - span / 2, 0, KIWI_BW - span);
+  S.kz = z; S.win = { lo, hi: lo + span }; S.view = { lo, hi: lo + span };
+  clearWf(); drawOverlay();
+  clearTimeout(S.kwT);
+  S.kwT = setTimeout(() => { const w = S.ws2; if (w && w.readyState === 1) w.send(`SET zoom=${S.kz} cf=${Math.round((S.win.lo + S.win.hi) / 2e3)}`); }, 120);
+}
+function kiwiFit() {
+  const b = bandAt(S.freq), span = b && !b.pts ? clamp((b.hi - b.lo) * 1.15, 20e3, KIWI_BW) : 100e3;
+  const center = b && !b.pts && S.freq >= b.lo && S.freq <= b.hi ? (b.lo + b.hi) / 2 : S.freq;
+  kiwiWindow(center, Math.floor(Math.log2(KIWI_BW / span)));
+}
+function onKiwiMsg(d, which) {
+  S.stats.bytes += d.byteLength || d.length || 0;
+  if (typeof d === 'string') { if (d.startsWith('MSG')) kiwiMsgText(d.slice(3)); return; }
+  const u8 = new Uint8Array(d); if (u8.length < 3) return;
+  const tag = String.fromCharCode(u8[0], u8[1], u8[2]);
+  if (tag === 'MSG') kiwiMsgText(new TextDecoder().decode(u8.subarray(3)));
+  else if (tag === 'SND') kiwiSnd(u8);
+  else if (tag === 'W/F') kiwiWf(u8);
+}
+function kiwiMsgText(t) {
+  t = t.trim(); S.stats.last = 'MSG';
+  S.kmsgs.push(t.slice(0, 90)); if (S.kmsgs.length > 6) S.kmsgs.shift();
+  for (const kv of t.split(/\s+/)) {
+    const i = kv.indexOf('='), key = i < 0 ? kv : kv.slice(0, i); let v = i < 0 ? '' : kv.slice(i + 1);
+    try { v = decodeURIComponent(v); } catch {}
+    if (key === 'audio_rate') kiwiInit(+v);
+    else if (key === 'too_busy') { S.err = 'too_busy'; toast('KiwiSDR ocupado: todos sus canales están en uso', 5000); }
+    else if (key === 'badp' && v !== '0') { S.err = 'badp'; S.want = false; toast('Contraseña del KiwiSDR incorrecta (se pide al añadir el receptor)', 5000); }
+    else if (key === 'down') { S.err = 'down'; toast('El KiwiSDR está fuera de servicio', 5000); }
+  }
+}
+const kiwiAdpcm = new Adpcm();
+function kiwiSnd(u8) {
+  if (u8.length < 12) return;
+  if (!S.kdbg.snd) S.kdbg.snd = hex(u8.subarray(0, 16));
+  const flags = u8[3], sm = ((u8[8] << 8) | u8[9]) & 0x0fff;
+  setMeterDb(sm / 10 - 127);
+  S.stats.aud++; S.stats.last = 'SND';
+  let pcm;
+  if (flags & 0x10) pcm = kiwiAdpcm.decode(u8.subarray(10)); // audio comprimido (no esperado: se pide sin comprimir)
+  else {
+    const n = (u8.length - 10) >> 1, dv = new DataView(u8.buffer, u8.byteOffset + 10, n * 2), le = !!(flags & 0x80);
+    pcm = new Int16Array(n); for (let i = 0; i < n; i++) pcm[i] = dv.getInt16(i * 2, le);
+  }
+  playPcm(pcm, S.kAudio || 12000);
+}
+function kiwiWf(u8) {
+  if (!S.kdbg.wf) S.kdbg.wf = hex(u8.subarray(0, 20));
+  if (u8.length < KIWI_WF_BINS + 4) return;
+  const data = u8.subarray(u8.length - KIWI_WF_BINS), f = new Float32Array(KIWI_WF_BINS);
+  for (let i = 0; i < KIWI_WF_BINS; i++) f[i] = data[i] - 255; // 0..255 -> dBm (-255..0)
+  S.stats.fft++; S.fft = f; S.newFrame = true; if (S.scan) scanTick();
+}
+
+/* ---------- Bandas: búsqueda y cobertura ---------- */
+function bandAt(f) {
+  let best = null, bs = Infinity;
+  for (const b of BANDS) {
+    let span;
+    if (b.pts) { if (b.pts.some(p => Math.abs(f - p[1]) <= 3000)) span = 6000; else continue; }
+    else { if (f < b.lo || f > b.hi) continue; span = b.hi - b.lo; }
+    if (span < bs) { bs = span; best = b; }
+  }
+  return best;
+}
+function snapIn(b, f) { return clamp(Math.round(b.lo + Math.round((f - b.lo) / b.s) * b.s), b.lo, b.hi); }
+// Frecuencia de la banda b que cabe en el rango cv, o null.
+function reach(b, cv) {
+  if (!cv) return null;
+  if (b.pts) { const p = b.pts.find(p => p[1] >= cv[0] && p[1] <= cv[1]); return p ? p[1] : null; }
+  const a = Math.max(b.lo, cv[0]), z = Math.min(b.hi, cv[1]); if (a > z) return null;
+  if (b.f >= a && b.f <= z) return b.f;
+  return clamp(snapIn(b, (a + z) / 2), a, z);
+}
+const bandTarget = b => { const r = reach(b, coverage()); return r != null ? r : b.f; };
+function otherProfiles(b) { return Object.keys(S.cov).filter(id => id !== S.profile && id !== '_' && reach(b, S.cov[id]) != null); }
+function goBand(b, f, mod) {
+  tune(f != null ? f : bandTarget(b), mod || b.m, false, b.s);
+}
+function adjBand(dir) {
+  const cv = coverage();
+  if (!cv) { toast('Primero conecta con un receptor (pestaña Servidores)'); return; }
+  const list = SORTED.filter(b => reach(b, cv) != null);
+  if (list.length < 2) { toast('Este perfil solo cubre una banda. Para otras bandas usa la pestaña Bandas.', 3500); return; }
+  const cur = S.freq; let next;
+  if (dir > 0) next = list.find(b => b.f > cur + 1) || list[0];
+  else next = [...list].reverse().find(b => b.f < cur - 1) || list[list.length - 1];
+  goBand(next);
+}
+
+/* ---------- Sintonía ---------- */
+function tune(f, mod, silent, step) {
+  if (S.scan && !S.scanTune) scanStop(true);
+  const c = S.cfg;
+  if (!c.samp_rate) { if (!silent) toast('Primero conecta con un receptor (pestaña Servidores)'); return false; }
+  const [lo, hi] = coverage();
+  if (f < lo || f > hi) { if (!silent) offerProfile(f, mod, step); return false; }
+  S.freq = Math.round(f);
+  const nb = bandAt(S.freq);
+  if (mod) S.mod = mod;
+  if (step) S.step = step;
+  if (S.auto && nb && nb.id !== S.band) { if (!mod) S.mod = nb.m; if (!step) S.step = nb.s; }
+  const bandChanged = !!(nb && nb.id !== S.band);
+  if (bandChanged) { S.bwk = 1; $('#bw').value = 100; $('#bwO').textContent = '100%'; }
+  S.band = nb ? nb.id : '';
+  if (S.kind === 'kiwi' && !S.scanTune && (bandChanged || S.freq < S.view.lo || S.freq > S.view.hi)) kiwiFit();
+  save('freq', S.freq); save('mod', S.mod); save('step', S.step);
+  if (S.view.hi > S.view.lo && (S.freq < S.view.lo || S.freq > S.view.hi)) {
+    const sp = S.view.hi - S.view.lo; setView(S.freq - sp / 2, S.freq + sp / 2);
+  }
+  sendDsp(); refreshFreq(); drawOverlay();
+  if (!silent && !$('#v-radio').classList.contains('active')) showView('radio');
+  return true;
+}
+function snapTap(f) {
+  const b = bandAt(f);
+  if (b && !b.pts) return clamp(Math.round(b.lo + Math.round((f - b.lo) / S.step) * S.step), b.lo, b.hi);
+  return Math.round(f / S.step) * S.step;
+}
+
+/* ---------- Vista radio ---------- */
+function refreshFreq() {
+  $('#freq').innerHTML = fmtFreq(S.freq) + '<small>MHz</small>';
+  $('#mode').value = S.mod; $('#step').value = String(S.step);
+  const b = bandAt(S.freq);
+  $('#bName').textContent = b ? b.name : 'Fuera de banda conocida';
+  $('#bRange').textContent = b ? bandRange(b) + ' · ' + modeOf(b.m).label : 'Toca para ver las bandas';
+  $('#auto').checked = S.auto;
+}
+function refreshAll() { syncDspUi(); refreshFreq(); drawOverlay(); renderProfiles(); renderBands(); }
+$('#mode').innerHTML = MODES.map(m => `<option value="${m.id}">${m.label}</option>`).join('');
+$('#step').innerHTML = STEPS.map(s => `<option value="${s}">${stepLabel(s)}</option>`).join('');
+$('#mode').onchange = e => { S.mod = e.target.value; S.bwk = 1; $('#bw').value = 100; $('#bwO').textContent = '100%'; save('mod', S.mod); sendDsp(); refreshFreq(); drawOverlay(); };
+$('#step').onchange = e => { S.step = +e.target.value; save('step', S.step); };
+$('#auto').onchange = e => { S.auto = e.target.checked; save('auto', S.auto); };
+const DSPK = () => save('dsp', S.dsp);
+function syncDspUi() {
+  $$('#dspTg button').forEach(b => b.classList.toggle('on', !!S.dsp[b.dataset.k]));
+  $('#nf').value = S.dsp.nf; $('#nfO').textContent = S.dsp.nf + ' Hz';
+  $('#agc').value = S.dsp.agc; $('#mg').value = S.dsp.mg; $('#mgO').textContent = S.dsp.mg;
+  document.body.classList.toggle('kiwi', S.kind === 'kiwi');
+}
+$('#dspTg').onclick = e => {
+  const b = e.target.closest('button'); if (!b) return; const k = b.dataset.k;
+  S.dsp[k] = S.dsp[k] ? 0 : 1; if (k === 'nr') dspState.nr = {}; if (k === 'nb') dspState.nb = {};
+  DSPK(); syncDspUi(); applyDsp(); toast(b.textContent + (S.dsp[k] ? ': activado' : ': desactivado'), 1200);
+};
+$('#nf').oninput = e => { S.dsp.nf = +e.target.value; $('#nfO').textContent = S.dsp.nf + ' Hz'; DSPK(); applyDsp(); };
+$('#agc').onchange = e => { S.dsp.agc = e.target.value; DSPK(); kiwiSendAgc(); };
+$('#mg').oninput = e => { S.dsp.mg = +e.target.value; $('#mgO').textContent = S.dsp.mg; DSPK(); if (S.dsp.agc === 'man') kiwiSendAgc(); };
+syncDspUi();
+$('#bw').oninput = e => { S.bwk = +e.target.value / 100; $('#bwO').textContent = e.target.value + '%'; sendDsp(); drawOverlay(); };
+$('#bPrev').onclick = () => adjBand(-1);
+$('#bNext').onclick = () => adjBand(1);
+$('#bCur').onclick = () => showView('bands');
+$('#stepDn').onclick = () => tune(S.freq - S.step);
+$('#stepUp').onclick = () => tune(S.freq + S.step);
+for (const [id, dir] of [['#stepDn', -1], ['#stepUp', 1]]) {
+  let t1 = null, t2 = null;
+  const stop = () => { clearTimeout(t1); clearInterval(t2); };
+  $(id).addEventListener('pointerdown', () => { t1 = setTimeout(() => { t2 = setInterval(() => tune(S.freq + dir * S.step, null, true), 120); }, 450); });
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => $(id).addEventListener(ev, stop));
+}
+$('#freq').onclick = () => { $('#freqIn').value = ''; $('#dlgFreq').showModal(); setTimeout(() => $('#freqIn').focus(), 50); };
+$('#freqCancel').onclick = () => $('#dlgFreq').close();
+$('#freqOk').onclick = () => {
+  const f = parseFreq($('#freqIn').value);
+  $('#dlgFreq').close();
+  if (!isFinite(f) || f < 1000) { toast('Frecuencia no válida'); return; }
+  tune(f);
+};
+$('#freqIn').addEventListener('keydown', e => { if (e.key === 'Enter') $('#freqOk').click(); });
+$('#vol').oninput = e => { S.vol = +e.target.value; $('#volO').textContent = S.vol; save('vol', S.vol); applyVol(); };
+$('#sq').oninput = e => { S.sq = +e.target.value; $('#sqO').textContent = S.sq <= -150 ? 'off' : S.sq + ' dB'; sendDsp(); };
+$('#btnMute').onclick = () => { S.muted = !S.muted; $('#btnMute').textContent = S.muted ? '🔇' : '🔊'; applyVol(); };
+$('#vol').value = S.vol; $('#volO').textContent = S.vol;
+
+/* ---------- Cascada / espectro ---------- */
+const cSpec = $('#cSpec'), cWf = $('#cWf'), cOv = $('#cOv'), viz = $('#viz');
+const xSpec = cSpec.getContext('2d'), xWf = cWf.getContext('2d'), xOv = cOv.getContext('2d');
+const SPEC_H = 84;
+let DPR = 1, rowImg = null;
+const PAL = (() => {
+  const stops = [[0, 0, 0, 0], [.18, 0, 0, 110], [.38, 0, 120, 230], [.55, 0, 220, 190], [.7, 240, 230, 40], [.86, 255, 90, 20], [1, 255, 255, 255]];
+  const lut = new Uint8ClampedArray(256 * 3);
+  for (let i = 0; i < 256; i++) {
+    const t = i / 255; let kk = 1; while (kk < stops.length - 1 && stops[kk][0] < t) kk++;
+    const a = stops[kk - 1], b = stops[kk], u = (t - a[0]) / (b[0] - a[0] || 1);
+    for (let c = 0; c < 3; c++) lut[i * 3 + c] = a[c + 1] + (b[c + 1] - a[c + 1]) * u;
+  }
+  return lut;
+})();
+function resize() {
+  DPR = Math.min(window.devicePixelRatio || 1, 2);
+  const w = viz.clientWidth, h = viz.clientHeight; if (!w || !h) return;
+  const W = Math.round(w * DPR), H = Math.round(h * DPR), SH = Math.round(SPEC_H * DPR);
+  cSpec.width = W; cSpec.height = SH; cSpec.style.height = SPEC_H + 'px';
+  cWf.width = W; cWf.height = Math.max(1, H - SH); cWf.style.top = SPEC_H + 'px'; cWf.style.height = (h - SPEC_H) + 'px';
+  cOv.width = W; cOv.height = H; cOv.style.height = h + 'px';
+  rowImg = xWf.createImageData(W, 1); clearWf(); drawOverlay();
+}
+new ResizeObserver(resize).observe(viz);
+function clearWf() { xWf.fillStyle = '#000'; xWf.fillRect(0, 0, cWf.width, cWf.height); }
+function setView(lo, hi) {
+  const c = S.cfg; if (!c.samp_rate) return;
+  if (S.kind === 'kiwi') { kiwiWindow((lo + hi) / 2, Math.log2(KIWI_BW / Math.max(hi - lo, 1))); return; }
+  const fl = c.center_freq - c.samp_rate / 2, fh = c.center_freq + c.samp_rate / 2, full = fh - fl;
+  const span = clamp(hi - lo, Math.min(full, Math.max(10000, full / 128)), full);
+  const mid = (lo + hi) / 2; lo = clamp(mid - span / 2, fl, fh - span);
+  S.view = { lo, hi: lo + span }; clearWf(); drawOverlay();
+}
+const xToFreq = x => S.view.lo + x / cOv.width * (S.view.hi - S.view.lo);
+const freqToX = f => (f - S.view.lo) / (S.view.hi - S.view.lo) * cOv.width;
+function updateLevels(d) {
+  const st = Math.max(1, (d.length / 256) | 0), a = []; let mx = -1e9;
+  for (let i = 0; i < d.length; i += st) { a.push(d[i]); if (d[i] > mx) mx = d[i]; }
+  a.sort((x, y) => x - y); const floor = a[(a.length * 0.2) | 0], L = S.lv;
+  const tlo = floor - 6, thi = Math.max(mx, floor + 25);
+  if (!L.init) { L.lo = tlo; L.hi = thi; L.init = true; } else { L.lo += (tlo - L.lo) * 0.05; L.hi += (thi - L.hi) * 0.03; }
+}
+function binRange(f0, f1, n) {
+  const fl = S.win.lo, sp = S.win.hi - S.win.lo;
+  return [clamp(Math.floor((f0 - fl) / sp * n), 0, n - 1), clamp(Math.floor((f1 - fl) / sp * n), 0, n - 1)];
+}
+function addRow(d) {
+  const W = cWf.width, H = cWf.height; if (!rowImg || rowImg.width !== W) return;
+  xWf.drawImage(cWf, 0, 0, W, H - 1, 0, 1, W, H - 1);
+  const px = rowImg.data, L = S.lv, rng = Math.max(10, L.hi - L.lo), n = d.length;
+  for (let x = 0; x < W; x++) {
+    const [b0, b1] = binRange(xToFreq(x), xToFreq(x + 1), n); let v = d[b0];
+    for (let b = b0 + 1; b <= b1; b++) if (d[b] > v) v = d[b];
+    const i = clamp(((v - L.lo) / rng * 255) | 0, 0, 255) * 3, o = x * 4;
+    px[o] = PAL[i]; px[o + 1] = PAL[i + 1]; px[o + 2] = PAL[i + 2]; px[o + 3] = 255;
+  }
+  xWf.putImageData(rowImg, 0, 0);
+}
+function drawSpec(d) {
+  const W = cSpec.width, H = cSpec.height, L = S.lv, rng = Math.max(10, L.hi - L.lo), n = d.length;
+  xSpec.fillStyle = '#05080c'; xSpec.fillRect(0, 0, W, H);
+  xSpec.beginPath(); xSpec.moveTo(0, H);
+  for (let x = 0; x < W; x += 2) {
+    const [b0, b1] = binRange(xToFreq(x), xToFreq(x + 2), n); let v = d[b0];
+    for (let b = b0 + 1; b <= b1; b++) if (d[b] > v) v = d[b];
+    xSpec.lineTo(x, H - clamp((v - L.lo) / rng, 0, 1) * (H - 36 * DPR) - 2);
+  }
+  xSpec.lineTo(W, H); xSpec.closePath();
+  const g = xSpec.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#3ddc97cc'); g.addColorStop(1, '#3ddc9722');
+  xSpec.fillStyle = g; xSpec.fill(); xSpec.strokeStyle = '#3ddc97'; xSpec.lineWidth = DPR; xSpec.stroke();
+}
+function niceStep(span) { const t = span / 5, p = Math.pow(10, Math.floor(Math.log10(t))), r = t / p; return (r < 1.5 ? 1 : r < 3.5 ? 2 : r < 7.5 ? 5 : 10) * p; }
+function drawOverlay() {
+  const W = cOv.width, H = cOv.height; xOv.clearRect(0, 0, W, H);
+  if (!S.cfg.samp_rate) return;
+  const v = S.view, st = niceStep(v.hi - v.lo), vs = v.hi - v.lo;
+  xOv.font = `${10 * DPR}px system-ui`; xOv.textAlign = 'center'; xOv.fillStyle = '#ffffffaa'; xOv.strokeStyle = '#ffffff22'; xOv.lineWidth = 1;
+  for (let f = Math.ceil(v.lo / st) * st; f < v.hi; f += st) {
+    const x = freqToX(f); xOv.beginPath(); xOv.moveTo(x, 0); xOv.lineTo(x, H); xOv.stroke();
+    xOv.fillText((f / 1e6).toFixed(st >= 1e5 ? 1 : st >= 1e4 ? 2 : 3), x, 11 * DPR);
+  }
+  // Franjas del plan de bandas
+  const y0 = 16 * DPR, bh = 5 * DPR;
+  const vis = BANDS.filter(b => !b.pts && b.hi >= v.lo && b.lo <= v.hi).sort((a, b) => (b.hi - b.lo) - (a.hi - a.lo));
+  xOv.textAlign = 'left'; xOv.font = `${9 * DPR}px system-ui`;
+  for (const b of vis) {
+    const xa = Math.max(0, freqToX(b.lo)), xb = Math.min(W, freqToX(b.hi)); if (xb - xa < 2) continue;
+    xOv.fillStyle = catOf(b.cat)[2] + 'cc'; xOv.fillRect(xa, y0, xb - xa, bh);
+    if (xb - xa > 46 * DPR && (b.hi - b.lo) < vs * 0.9) { xOv.fillStyle = '#fffd'; xOv.fillText(b.name, xa + 3 * DPR, y0 + bh + 9 * DPR); }
+  }
+  for (const b of BANDS) if (b.pts) for (const p of b.pts) if (p[1] >= v.lo && p[1] <= v.hi) {
+    const x = freqToX(p[1]); xOv.fillStyle = catOf(b.cat)[2]; xOv.beginPath(); xOv.moveTo(x - 4 * DPR, y0); xOv.lineTo(x + 4 * DPR, y0); xOv.lineTo(x, y0 + 8 * DPR); xOv.fill();
+  }
+  const [cl, ch] = cuts(), x0 = freqToX(S.freq + cl), x1 = freqToX(S.freq + ch), xc = freqToX(S.freq);
+  xOv.fillStyle = '#ff6b6b33'; xOv.fillRect(x0, 0, Math.max(x1 - x0, 3 * DPR), H);
+  xOv.fillStyle = '#ff6b6bcc';
+  for (const xe of [x0, x1]) { xOv.beginPath(); xOv.roundRect ? xOv.roundRect(xe - 3 * DPR, H * 0.5 - 14 * DPR, 6 * DPR, 28 * DPR, 3 * DPR) : xOv.rect(xe - 3 * DPR, H * 0.5 - 14 * DPR, 6 * DPR, 28 * DPR); xOv.fill(); }
+  xOv.strokeStyle = '#ff6b6b'; xOv.lineWidth = 2 * DPR; xOv.beginPath(); xOv.moveTo(xc, 0); xOv.lineTo(xc, H); xOv.stroke();
+}
+function frame() {
+  if (S.newFrame && S.fft && S.cfg.samp_rate && $('#v-radio').classList.contains('active')) {
+    S.newFrame = false; updateLevels(S.fft); addRow(S.fft); drawSpec(S.fft);
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+(() => {
+  const ptrs = new Map(); let drag = null, pinch = null, moved = false, t0 = 0, edge = null, dspT = 0;
+  const rect = () => viz.getBoundingClientRect();
+  viz.addEventListener('pointerdown', e => {
+    viz.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (ptrs.size === 1) {
+      moved = false; t0 = performance.now(); drag = { x0: e.clientX, lo: S.view.lo, hi: S.view.hi }; edge = null;
+      if (S.cfg.samp_rate) {
+        const r = rect(), sx = r.width / cOv.width, [cl, ch] = cuts();
+        const xa = r.left + freqToX(S.freq + cl) * sx, xb = r.left + freqToX(S.freq + ch) * sx;
+        const da = Math.abs(e.clientX - xa), db = Math.abs(e.clientX - xb);
+        if (Math.min(da, db) < 16 && e.clientY - r.top > 40) { edge = { side: da < db ? 'lo' : 'hi', x0: e.clientX }; drag = null; }
+      }
+    }
+    else if (ptrs.size === 2) {
+      const [a, b] = [...ptrs.values()]; const r = rect();
+      pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, lo: S.view.lo, hi: S.view.hi, cx: ((a.x + b.x) / 2 - r.left) / r.width };
+      moved = true;
+    }
+  });
+  viz.addEventListener('pointermove', e => {
+    if (!ptrs.has(e.pointerId)) return; ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    const r = rect();
+    if (ptrs.size >= 2 && pinch) {
+      const [a, b] = [...ptrs.values()]; const d = Math.hypot(a.x - b.x, a.y - b.y) || 1;
+      const span = (pinch.hi - pinch.lo) * pinch.d / d, fc = pinch.lo + pinch.cx * (pinch.hi - pinch.lo);
+      const cxNow = ((a.x + b.x) / 2 - r.left) / r.width; setView(fc - cxNow * span, fc + (1 - cxNow) * span);
+    } else if (ptrs.size === 1 && edge) {
+      if (Math.abs(e.clientX - edge.x0) > 5) moved = true;
+      if (moved) {
+        const f = xToFreq((e.clientX - r.left) * (cOv.width / r.width)), off = f - S.freq;
+        const m = modeOf(S.mod), c = (m.lo + m.hi) / 2, base = (m.hi - m.lo) / 2;
+        S.bwk = clamp((edge.side === 'hi' ? off - c : c - off) / base, 0.25, 3);
+        $('#bw').value = Math.round(S.bwk * 100); $('#bwO').textContent = Math.round(S.bwk * 100) + '%'; drawOverlay();
+        const n = performance.now(); if (n - dspT > 120) { dspT = n; sendDsp(); }
+      }
+    } else if (ptrs.size === 1 && drag) {
+      if (Math.abs(e.clientX - drag.x0) > 8) moved = true;
+      if (moved) { const sh = -(e.clientX - drag.x0) / r.width * (drag.hi - drag.lo); setView(drag.lo + sh, drag.hi + sh); }
+    }
+  });
+  const up = e => {
+    if (!ptrs.has(e.pointerId)) return;
+    if (ptrs.size === 1 && !moved && performance.now() - t0 < 500 && e.type === 'pointerup') {
+      const r = rect(); tune(snapTap(xToFreq((e.clientX - r.left) / r.width * cOv.width)));
+    }
+    if (edge && moved) sendDsp();
+    ptrs.delete(e.pointerId); pinch = null; edge = null;
+    if (ptrs.size === 1) { const p = [...ptrs.values()][0]; drag = { x0: p.x, lo: S.view.lo, hi: S.view.hi }; moved = true; } else drag = null;
+  };
+  viz.addEventListener('pointerup', up); viz.addEventListener('pointercancel', up);
+  viz.addEventListener('wheel', e => {
+    e.preventDefault(); const r = rect(), cx = (e.clientX - r.left) / r.width, sp = S.view.hi - S.view.lo, f = S.view.lo + cx * sp, ns = sp * (e.deltaY > 0 ? 1.25 : 0.8);
+    setView(f - cx * ns, f + (1 - cx) * ns);
+  }, { passive: false });
+})();
+
+/* ---------- Escáner ---------- */
+// Vigila el espectro (FFT) y sintoniza la siguiente emisión que supere el umbral sobre el ruido.
+// Como la FFT llega siempre completa, no hace falta ir retocando la frecuencia: solo se sintoniza cuando hay algo.
+function noiseFloor(d) {
+  const st = Math.max(1, (d.length / 256) | 0), a = [];
+  for (let i = 0; i < d.length; i += st) a.push(d[i]);
+  a.sort((x, y) => x - y); return a[(a.length * 0.3) | 0];
+}
+function levelAt(f, hw) {
+  // Los bordes de la FFT (2 %) se ignoran: allí el filtro del SDR cae y el decodificador ADPCM aún se está estabilizando.
+  const d = S.fft, m = (S.win.hi - S.win.lo) * 0.02; if (!d || f < S.win.lo + m || f > S.win.hi - m) return null;
+  const [b0, b1] = binRange(f - hw, f + hw, d.length); let v = d[b0];
+  for (let b = b0 + 1; b <= b1; b++) if (d[b] > v) v = d[b];
+  return v;
+}
+function scanSources() {
+  const out = [], b = bandAt(S.freq);
+  if (b) out.push({ id: 'band', t: 'Banda actual: ' + b.name });
+  out.push({ id: 'view', t: 'Todo lo que se ve en pantalla' });
+  out.push({ id: 'favs', t: 'Mis favoritos (' + S.favs.length + ')' });
+  return out;
+}
+function scanList(src) {
+  let list = [];
+  const cap = (arr) => { if (arr.length <= 1500) return arr; const k = Math.ceil(arr.length / 1500); return arr.filter((_, i) => i % k === 0); };
+  if (src === 'favs') list = S.favs.map(f => ({ f: f.f, m: f.m, s: null, hw: 3000 }));
+  else {
+    let lo, hi, step = S.step, m;
+    const b = bandAt(S.freq);
+    if (src === 'band' && b) {
+      if (b.pts) list = b.pts.map(p => ({ f: p[1], m: b.m, s: b.s, hw: 3000 }));
+      else { lo = b.lo; hi = b.hi; step = b.s; m = b.m; }
+    } else { lo = Math.ceil(S.view.lo / step) * step; hi = S.view.hi; }
+    if (lo != null) { const arr = []; for (let f = lo; f <= hi; f += step) arr.push({ f: Math.round(f), m, s: step, hw: clamp(step / 2, 1000, 7000) }); list = cap(arr); }
+  }
+  list.forEach(e => e.key = e.f);
+  return list.sort((a, b) => a.f - b.f);
+}
+function scanStart() {
+  if (!S.cfg.samp_rate || !S.fft) { toast('Conecta primero con un receptor'); return; }
+  const st = S.scanSet; save('scanSet', st);
+  if (S.kind === 'kiwi' && st.src === 'band') kiwiFit();
+  const list = scanList(st.src);
+  if (!list.length) { toast('No hay nada que escanear'); return; }
+  S.scan = { list, i: -1, state: 'scan', t: 0, thr: st.thr, hold: st.hold, max: 25, lock: new Map(), hits: 0, cur: null, floor: 0, start: 0, last: 0, src: st.src };
+  initAudio(); scanUi(); toast('Escáner en marcha');
+}
+function scanStop(silent) {
+  if (!S.scan) return; S.scan = null; scanUi(); if (!silent) toast('Escáner parado');
+}
+function scanTick() {
+  const sc = S.scan; if (!sc) return;
+  const now = performance.now(); if (now - sc.t < 120) return; sc.t = now;
+  const d = S.fft; if (!d) return;
+  sc.floor = noiseFloor(d);
+  const over = e => { const v = levelAt(e.f, e.hw); return v == null ? null : v - sc.floor; };
+  if (sc.state === 'hold') {
+    const o = over(sc.cur); if (o != null && o >= sc.thr - 3) sc.last = now;
+    if (now - sc.last > sc.hold * 1000) sc.state = 'scan';
+    else if (now - sc.start > sc.max * 1000) { sc.lock.set(sc.cur.key, now + 60000); sc.state = 'scan'; }
+    scanUi(); return;
+  }
+  const n = sc.list.length;
+  for (let k = 1; k <= n; k++) {
+    const i = (sc.i + k) % n, e = sc.list[i], lk = sc.lock.get(e.key);
+    if (lk && lk > now) continue;
+    const o = over(e); if (o == null || o < sc.thr) continue;
+    S.scanTune = true; let ok; try { ok = tune(e.f, e.m, true, e.s); } finally { S.scanTune = false; }
+    if (ok) { sc.i = i; sc.cur = e; sc.state = 'hold'; sc.start = sc.last = now; sc.hits++; scanUi(); return; }
+    sc.lock.set(e.key, now + 3600e3);
+  }
+  scanUi();
+}
+function scanUi() {
+  const sc = S.scan, bar = $('#scanBar'); bar.classList.toggle('on', !!sc); $('#btnScan').classList.toggle('on', !!sc);
+  if (!sc) return;
+  $('#scT').textContent = sc.state === 'hold' ? '● Señal en ' + fmtHz(sc.cur.f) : 'Buscando señal…';
+  $('#scS').textContent = sc.list.length + ' frecuencias · +' + sc.thr + ' dB · ' + sc.hits + ' paradas';
+}
+$('#btnScan').onclick = () => {
+  if (!S.cfg.samp_rate) { toast('Conecta primero con un receptor'); return; }
+  const srcs = scanSources(), st = S.scanSet; if (!srcs.some(x => x.id === st.src)) st.src = srcs[0].id;
+  $('#scSrc').innerHTML = srcs.map(x => `<option value="${x.id}">${esc(x.t)}</option>`).join(''); $('#scSrc').value = st.src;
+  $('#scThr').value = st.thr; $('#scThrO').textContent = st.thr + ' dB'; $('#scHold').value = st.hold; $('#scHoldO').textContent = st.hold + ' s';
+  $('#dlgScan').showModal();
+};
+$('#scSrc').onchange = e => { S.scanSet.src = e.target.value; };
+$('#scThr').oninput = e => { S.scanSet.thr = +e.target.value; $('#scThrO').textContent = e.target.value + ' dB'; };
+$('#scHold').oninput = e => { S.scanSet.hold = +e.target.value; $('#scHoldO').textContent = e.target.value + ' s'; };
+$('#scCancel').onclick = () => $('#dlgScan').close();
+$('#scGo').onclick = () => { $('#dlgScan').close(); scanStart(); };
+$('#scStop').onclick = () => scanStop();
+$('#scSkip').onclick = () => { const sc = S.scan; if (sc && sc.cur) { sc.lock.set(sc.cur.key, performance.now() + 600000); sc.state = 'scan'; toast('Saltada 10 min', 1200); } };
+
+/* ---------- Pestaña Bandas ---------- */
+function buildCats() {
+  const cats = [['all', 'Todas'], ['now', 'Disponibles'], ...CATS.map(c => [c[0], c[1]])];
+  $('#bcats').innerHTML = cats.map(c => `<button class="chip ${S.cat === c[0] ? 'on' : ''}" data-c="${c[0]}">${c[1]}</button>`).join('');
+}
+$('#bcats').onclick = e => { const b = e.target.closest('.chip'); if (b) { S.cat = b.dataset.c; renderBands(); } };
+$('#bq').oninput = e => { S.q = e.target.value; renderBands(); };
+// En el buscador «20 m» es la banda de 20 metros, no 20 MHz: solo se leen como frecuencia los números sueltos o con kHz/MHz/GHz.
+const searchFreq = q => /^\d+([.,]\d+)?\s*(khz|mhz|ghz)?$/i.test(q.trim()) ? parseFreq(q) : NaN;
+function matches(b, q, qf) {
+  if (!q) return true;
+  if (isFinite(qf) && qf >= 1000 && (b.pts ? b.pts.some(p => Math.abs(p[1] - qf) <= 5000) : (qf >= b.lo && qf <= b.hi))) return true;
+  const t = q.toLowerCase();
+  return b.name.toLowerCase().includes(t) || (catOf(b.cat)[1].toLowerCase().includes(t)) || b.ch.some(c => c[0].toLowerCase().includes(t));
+}
+function badge(b) {
+  const cv = coverage(); if (!cv) return '';
+  if (reach(b, cv) != null) return '<span class="tag ok">aquí</span>';
+  if (otherProfiles(b).length) return '<span class="tag oth">otro perfil</span>';
+  return '';
+}
+function renderBands() {
+  buildCats();
+  const cv = coverage();
+  $('#covNote').textContent = cv ? `Perfil actual: ${rangeTxt(cv[0], cv[1])} · «aquí» = disponible ahora` : 'Sin receptor conectado: puedes explorar el plan de bandas.';
+  const q = S.q.trim(), qf = q ? searchFreq(q) : NaN, cur = bandAt(S.freq);
+  let list = BANDS.filter(b => matches(b, q, qf));
+  if (S.cat === 'now') list = list.filter(b => reach(b, cv) != null);
+  else if (S.cat !== 'all') list = list.filter(b => b.cat === S.cat);
+  if (!list.length) { $('#bandList').innerHTML = `<div class="empty">${S.cat === 'now' && !cv ? 'Conéctate a un receptor primero.' : 'No hay bandas que coincidan.'}</div>`; return; }
+  const groups = CATS.map(c => [c, list.filter(b => b.cat === c[0]).sort((a, b) => a.lo - b.lo)]).filter(g => g[1].length);
+  $('#bandList').innerHTML = groups.map(([c, bs]) => `<h2>${c[1]}</h2>` + bs.map(b => {
+    const open = S.open[b.id] || (q && b.ch.length && !b.name.toLowerCase().includes(q.toLowerCase()) && !isFinite(qf));
+    return `<div class="band ${cur && cur.id === b.id ? 'cur' : ''} ${open ? 'open' : ''}" data-id="${esc(b.id)}">
+      <div class="bh"><span class="cd" style="background:${c[2]}"></span>
+        <div class="t"><b>${esc(b.name)}</b><span>${bandRange(b)} · ${modeOf(b.m).label}${badge(b)}</span></div>
+        ${b.ch.length ? '<button data-a="ch" aria-label="Canales">▾</button>' : ''}<button class="primary" data-a="go">Ir</button></div>
+      ${b.ch.length ? `<div class="chs">${b.ch.map(x => `<button data-f="${x[1]}" ${x[2] ? `data-m="${x[2]}"` : ''}>${esc(x[0])}</button>`).join('')}</div>` : ''}
+    </div>`;
+  }).join('')).join('');
+}
+$('#bandList').onclick = e => {
+  const el = e.target.closest('.band'); if (!el) return;
+  const b = BANDS.find(x => x.id === el.dataset.id), btn = e.target.closest('button'); if (!b || !btn) return;
+  if (btn.dataset.a === 'ch') { S.open[b.id] = !el.classList.contains('open'); el.classList.toggle('open'); }
+  else if (btn.dataset.a === 'go') goBand(b);
+  else if (btn.dataset.f) goBand(b, +btn.dataset.f, btn.dataset.m);
+};
+
+/* ---------- Favoritos ---------- */
+function renderFavs() {
+  const el = $('#favList');
+  if (!S.favs.length) { el.innerHTML = '<div class="empty">Aún no tienes favoritos.<br>Sintoniza algo y pulsa ⭐ en Radio.</div>'; return; }
+  el.innerHTML = S.favs.map((f, i) => `<div class="item" data-i="${i}"><div class="t"><b>${esc(f.name)}</b><span>${fmtHz(f.f)} · ${modeOf(f.m).label}</span></div><button class="primary" data-a="go">Ir</button><button class="danger" data-a="del">✕</button></div>`).join('');
+}
+$('#favList').onclick = e => {
+  const it = e.target.closest('.item'), b = e.target.closest('button'); if (!it || !b) return;
+  const i = +it.dataset.i, f = S.favs[i];
+  if (b.dataset.a === 'del') { S.favs.splice(i, 1); save('favs', S.favs); renderFavs(); }
+  else tune(f.f, f.m);
+};
+$('#btnFav').onclick = () => { const b = bandAt(S.freq); $('#favName').value = (b ? b.name + ' ' : '') + fmtHz(S.freq); $('#dlgFav').showModal(); setTimeout(() => $('#favName').select(), 50); };
+$('#favCancel').onclick = () => $('#dlgFav').close();
+$('#favOk').onclick = () => {
+  S.favs.push({ name: $('#favName').value.trim() || fmtHz(S.freq), f: S.freq, m: S.mod });
+  save('favs', S.favs); renderFavs(); $('#dlgFav').close(); toast('Guardado en favoritos');
+};
+$('#favName').addEventListener('keydown', e => { if (e.key === 'Enter') $('#favOk').click(); });
+
+/* ---------- Servidores ---------- */
+function renderServers() {
+  const el = $('#srvList');
+  if (!S.servers.length) { el.innerHTML = '<div class="empty">Añade la dirección de tu OpenWebRX+ más abajo.</div>'; return; }
+  el.innerHTML = S.servers.map((s, i) => {
+    const on = S.want && S.current === i;
+    return `<div class="item" data-i="${i}"><span class="dot ${on && S.started ? 'on' : on ? 'wait' : ''}"></span><div class="t"><b>${esc(s.name)}${s.type === 'kiwi' ? '<i class="tagk">Kiwi</i>' : ''}</b><span>${esc(s.url)}</span></div>` +
+      (on ? '<button data-a="off">Desconectar</button>' : '<button class="primary" data-a="on">Conectar</button>') + '<button class="danger" data-a="del">✕</button></div>';
+  }).join('');
+}
+$('#srvList').onclick = e => {
+  const it = e.target.closest('.item'), b = e.target.closest('button'); if (!it || !b) return;
+  const i = +it.dataset.i, a = b.dataset.a;
+  if (a === 'on') { initAudio(); connect(i); showView('radio'); }
+  else if (a === 'off') disconnect();
+  else if (a === 'del') { if (S.current === i) disconnect(); S.servers.splice(i, 1); if (S.current > i) S.current--; save('servers', S.servers); save('current', S.current); renderServers(); }
+};
+$('#newType').onchange = e => { const k = e.target.value === 'kiwi'; $('#newPw').style.display = k ? '' : 'none'; $('#newUrl').placeholder = k ? 'Dirección (p. ej. kiwisdr.example.org:8073)' : 'Dirección (p. ej. 192.168.1.50:8073)'; };
+$('#btnAddSrv').onclick = () => {
+  const url = $('#newUrl').value.trim(); if (!url) { toast('Escribe la dirección del receptor'); return; }
+  const name = $('#newName').value.trim() || url.replace(/^[a-z]+:\/\//i, '');
+  const type = $('#newType').value, pw = $('#newPw').value;
+  S.servers.push(type === 'kiwi' ? { name, url, type, pw } : { name, url }); save('servers', S.servers);
+  $('#newName').value = ''; $('#newUrl').value = ''; $('#newPw').value = '';
+  initAudio(); connect(S.servers.length - 1); showView('radio');
+};
+
+/* ---------- Navegación ---------- */
+function showView(v) {
+  $$('.view').forEach(x => x.classList.toggle('active', x.id === 'v-' + v));
+  $$('nav button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  if (v === 'radio') requestAnimationFrame(resize);
+  if (v === 'srv') renderServers();
+  if (v === 'bands') renderBands();
+}
+$('nav').onclick = e => { const b = e.target.closest('button'); if (b) showView(b.dataset.v); };
+
+setInterval(() => {
+  const s = S.stats;
+  $('#diag').textContent = `URL: ${S.url || '—'} · Estado: ${S.err || (S.started ? 'ok' : S.handshake ? 'handshake ok' : '—')} · Perfil: ${S.profile || '—'} · Espectro: ${s.fft} tramas · Audio: ${s.aud} paquetes · Datos: ${(s.bytes / 1024).toFixed(0)} KB · Último mensaje: ${s.last || '—'} · Audio ${S.cfg.audio_compression}, FFT ${S.cfg.fft_compression}` +
+    (S.kind === 'kiwi' ? ` · KIWI SND hdr: ${S.kdbg.snd || '—'} · W/F hdr: ${S.kdbg.wf || '—'} · MSG: ${S.kmsgs.join(' | ') || '—'}` : '');
+}, 1000);
+
+/* ---------- Inicio ---------- */
+renderFavs(); renderServers(); renderProfiles(); renderBands(); refreshFreq(); resize();
+if (S.servers.length === 0) showView('srv');
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && ac && ac.state === 'suspended') ac.resume(); });
+})();
+</script>
+</body>
+</html>
